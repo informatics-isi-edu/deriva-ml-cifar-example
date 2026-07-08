@@ -175,3 +175,6 @@ cython_debug/
 # Hydra outputs
 outputs/
 multirun/
+
+# Local-only MCP server config (machine-specific: points at a local Deriva catalog)
+.mcp.json
