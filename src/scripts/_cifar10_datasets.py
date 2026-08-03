@@ -19,8 +19,7 @@ schema set up and some Image asset rows uploaded (Stages 1 and
       ``split_dataset(selection_fn=cifar_canonical_partition)`` so
       the curators' fixed ``train_`` / ``test_`` filename prefix
       drives the partition. The two children carry the
-      ``Split_Partition`` discriminator (deriva-ml v1.42, spec
-      2026-06-01).
+      ``Split_Partition`` discriminator.
     - ``Small_Training`` (Labeled, ``Subsample``) — a stratified
       ``SMALL_TRAIN_SIZE`` sample of ``Training``. Produced by
       ``subsample()``; no parent Split — siblings are
@@ -35,8 +34,9 @@ schema set up and some Image asset rows uploaded (Stages 1 and
 
 The roles-don't-propagate rule: ``split_dataset`` assigns
 ``Training`` / ``Testing`` based on each partition's role in the
-split, not by inheriting from the source. See CONTEXT.md
-(``Datasets — types and partitions``) for the canonical framing.
+split, not by inheriting from the source. See
+``docs/design/dataset/cifar10-input-datasets.md`` for the canonical
+framing.
 
 Stage 3 reads back ``Image`` rows from the catalog and uses
 each filename's ``train_`` or ``test_`` prefix to decide which
@@ -171,8 +171,7 @@ def _build_dataset_descriptions(
         ``complete``, ``split``, ``training``, ``testing``,
         ``small_training``, and ``small_testing``. ``small_split`` is
         not produced — ``Small_Training`` and ``Small_Testing`` are
-        sibling outputs of the same execution (no parent Split), per
-        the v1.42 ``subsample()`` migration.
+        sibling outputs of the same execution (no parent Split).
 
     Example:
         >>> d = _build_dataset_descriptions(
@@ -331,12 +330,9 @@ def create_dataset_hierarchy(ml: DerivaML, batch_size: int = 500) -> dict[str, s
         ``labeled_testing``, ``small_labeled_split``,
         ``small_labeled_training``, ``small_labeled_testing``.
 
-        ``small_split`` is **not** present — the parent ``Small_Split``
-        dataset is no longer created. ``Small_Training`` and
-        ``Small_Testing`` are sibling outputs of the same execution
-        (per the v1.42 ``subsample()`` migration; see CONTEXT.md
-        ``Datasets — types and partitions``). Code that previously
-        read ``datasets["small_split"]`` must migrate.
+        ``small_split`` is **not** present — there is no parent
+        ``Small_Split`` dataset. ``Small_Training`` and
+        ``Small_Testing`` are sibling outputs of the same execution.
 
     Raises:
         SmallVariantDegenerateError: If the catalog holds too few
@@ -425,12 +421,11 @@ def create_dataset_hierarchy(ml: DerivaML, batch_size: int = 500) -> dict[str, s
         # guarantees the denormalized dataframe carries
         # Image.filename for the predicate to inspect.
         #
-        # Both children automatically receive the Split_Partition tag
-        # (deriva-ml v1.42, spec 2026-06-01). Role types
-        # (Training/Testing) are assigned by split_dataset based on
-        # the partition's role in the split, NOT inherited from the
-        # source — that is the canonical role-axis vs origin-axis
-        # decomposition; see CONTEXT.md.
+        # Both children automatically receive the Split_Partition tag.
+        # Role types (Training/Testing) are assigned by split_dataset
+        # based on the partition's role in the split, NOT inherited from
+        # the source — that is the canonical role-axis vs origin-axis
+        # decomposition; see docs/design/dataset/cifar10-input-datasets.md.
         if all_rids:
             logger.info("Creating canonical Split via split_dataset(selection_fn)...")
             canonical = split_dataset(

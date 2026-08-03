@@ -52,8 +52,7 @@ split/subsample operation that derived them.
 
 ### Small subsamples — Small_Training / Small_Testing
 - Stratified `subsample()` of `Training` / `Testing`, **`SMALL_TRAIN_SIZE=500`**
-  / **`SMALL_TEST_SIZE=500`**. Siblings — no parent Split (the v1.42 migration
-  dropped the old `Small_Split` parent).
+  / **`SMALL_TEST_SIZE=500`**. Siblings — no parent Split.
 - **Tags:** `Training`/`Testing`, `Labeled`, Origin **`Subsample`**.
 - **Hard floor:** each source pool must be **strictly larger** than its sample
   size or the subsample would be byte-identical to its source —

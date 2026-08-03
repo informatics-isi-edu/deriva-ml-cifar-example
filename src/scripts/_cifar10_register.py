@@ -8,7 +8,8 @@ catalog — *before* uploading the pixel data as Image assets.
 The result of ``run_register_phase`` is a root File dataset RID whose
 children are ``train/`` and ``test/`` sub-datasets, mirroring the
 Toronto train/test split at the provenance layer.  Execution 2
-(Task 6) reads those File rows and uploads the actual image bytes.
+(the upload stage) reads those File rows and uploads the actual
+image bytes.
 
 Public API:
     - ``stage_source(max_images, cache_root)`` — download + extract +
@@ -77,7 +78,7 @@ CIFAR10_CLASSES_FROZEN = frozenset(  # DOMAIN: replace for your data
 
 
 # ---------------------------------------------------------------------------
-# Pure helpers (moved from _cifar10_assets.py)
+# Pure helpers
 # ---------------------------------------------------------------------------
 
 

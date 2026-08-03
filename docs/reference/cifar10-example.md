@@ -168,7 +168,7 @@ The template includes pre-configured datasets for different use cases. Understan
 - Suitable for training runs where you don't need to evaluate against ground truth
 - Cannot be used for ROC analysis or accuracy metrics on test data
 - Note: the small variant has no parent Split dataset — `Small_Training` and
-  `Small_Testing` are sibling `subsample()` outputs (v1.42 migration).
+  `Small_Testing` are sibling `subsample()` outputs.
 
 **Labeled Split Datasets** (`cifar10_labeled_split`, `cifar10_small_labeled_split`):
 

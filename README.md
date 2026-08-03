@@ -199,9 +199,9 @@ loader assigned (visible via `ml.find_datasets()` after loading).
 | `cifar10_small_labeled_training` | child `Training` of `Small_Labeled_Split` |
 | `cifar10_small_labeled_testing` | child `Testing` of `Small_Labeled_Split` |
 
-Note: `cifar10_small_split` no longer exists. The parent `Small_Split`
-dataset was dropped in the v1.42 migration — `Small_Training` and
-`Small_Testing` are sibling subsample outputs of the same execution.
+Note: there is no `cifar10_small_split`. `Small_Training` and
+`Small_Testing` are sibling `subsample()` outputs of the same
+execution, with no parent `Small_Split` dataset.
 
 For multi-environment setups, register parallel `*_<env>` configs in
 `src/configs/dev/` rather than editing the defaults — the example model in

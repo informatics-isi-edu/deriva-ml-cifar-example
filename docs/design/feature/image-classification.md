@@ -42,7 +42,7 @@ execution RID or by `Confidence IS NULL`** — an unfiltered read returns GT +
 every recorded prediction interleaved. The `newest` selector is not a safe
 substitute for "ground truth." (The catalog feature row deliberately does *not*
 carry a `Source_Label`; that provenance lives in the
-`prediction_probabilities.csv` asset to avoid a schema migration.)
+`prediction_probabilities.csv` asset.)
 
 ## Validation
 

@@ -486,8 +486,8 @@ def record_predictions(
        downstream consumer reading the CSV can correlate against the
        matching line of ``training_log.txt``.
 
-    The catalog feature row does NOT carry ``Source_Label`` (would
-    require a schema migration); CSV is the source-label surface.
+    The catalog feature row does NOT carry ``Source_Label``; the CSV
+    asset is the source-label surface.
 
     Args:
         predictions: Output of :func:`predict_batch`.

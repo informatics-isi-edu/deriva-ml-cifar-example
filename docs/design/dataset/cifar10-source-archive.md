@@ -7,11 +7,9 @@
 ## Purpose
 
 Capture *where the raw CIFAR-10 data came from* as a first-class catalog
-record, before any bytes are reshaped into `Image` assets. Previously the
-loader downloaded the Toronto archive, extracted it, and uploaded per-image
-`Image` assets — but the catalog never recorded the **origin** of those images.
-A future reader could see 2000 `Image` rows but not answer "which source files
-produced them?" This closes that gap with a **two-execution ingest**: a
+record, before any bytes are reshaped into `Image` assets, so a reader can
+answer "which source files produced these images?" This is done with a
+**two-execution ingest**: a
 dedicated registration execution (Exec 1, `CIFAR_Source_Registration`) registers
 each sampled source image as a by-reference `File` record (URL + MD5 + length,
 no bytes uploaded) in a named nested File-dataset tree; then the upload
@@ -142,7 +140,6 @@ files), but `add_files` creates no automatic `Dataset_Dataset` edge to them.
     `DatasetSpec(rid=source_dataset_rid, version=..., materialize=False)` —
     `materialize=False` is required because `tag://` local URLs can't be
     byte-fetched by bag materialization (see `tk-015`).
-  - The retired `_cifar10_assets.py` (`upload_images()`) no longer exists.
 - **Requires:** deriva-ml ≥ **1.51.17** — 1.51.12 added the `resolve_rids`
   chunking fix needed at this scale (`tk-006`/`tk-007`/`tk-008`); 1.51.14
   added the directory-tree nesting for equal-depth siblings (`tk-009`/`tk-010`);

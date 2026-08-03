@@ -90,12 +90,11 @@ datasets_store(
     name="cifar10_testing",
 )
 
-# Note: ``cifar10_small_split`` is intentionally absent. The parent
-# ``Small_Split`` dataset was dropped in the v1.42 migration —
-# ``Small_Training`` and ``Small_Testing`` are now sibling subsample()
-# outputs of the same execution, discoverable via that execution's
-# outputs rather than via a parent dataset. See
-# ``deriva-ml/docs/superpowers/specs/2026-06-01-split-partition-tag-and-subsample-design.md``.
+# Note: ``cifar10_small_split`` is intentionally absent. There is no
+# parent ``Small_Split`` dataset — ``Small_Training`` and
+# ``Small_Testing`` are sibling subsample() outputs of the same
+# execution, discoverable via that execution's outputs rather than via
+# a parent dataset.
 datasets_store(
     with_description(
         [DatasetSpecConfig(rid="6VGG", version="0.2.0")],
