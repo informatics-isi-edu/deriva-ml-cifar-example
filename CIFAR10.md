@@ -35,70 +35,137 @@ Both families carry ground-truth labels in the Toronto distribution. The distinc
 
 ## Loader Walkthrough
 
-The CIFAR-10 loader (`src/scripts/load_cifar10.py`) is a thin orchestrator
-that composes four single-purpose stage modules. Each module demonstrates one
-DerivaML pattern you would reuse when building a loader for your own data.
+`load-cifar10` (`src/scripts/load_cifar10.py`) turns raw CIFAR-10 image
+files into a fully-provenanced DerivaML catalog: image assets that carry
+ground-truth labels, grouped into the versioned datasets the model trains
+and evaluates on. This section explains how it does that — both so you can
+read the catalog it produces and so you can adapt the loader to your own
+data.
+
+### The data's journey, end to end
+
+A single CIFAR-10 image travels through four stages before it's ready to
+train on:
+
+```
+Toronto archive (.tar.gz of pickles)
+        │  Stage 1 (schema): create/connect the catalog, declare the
+        │                    domain model — Image asset table, class
+        │                    vocabulary, classification feature, dataset
+        │                    + workflow types
+        ▼
+raw PNG in a local cache            e.g. ~/.cache/.../cifar10_source/train/train_frog_42.png
+        │  Stage 2 (register): sample a class-balanced subset, write PNGs
+        │                      to a stable cache, register them BY REFERENCE
+        │                      as a "File" dataset — no pixel bytes uploaded
+        ▼
+File row (tag:// URL → local path)   Execution 1: "CIFAR_Source_Registration"
+        │  Stage 3 (upload): read those File rows, upload the actual pixel
+        │                    bytes as Image ASSETS, attach a ground-truth
+        │                    classification feature to each
+        ▼
+Image asset + label feature          Execution 2: "CIFAR_Image_Upload"
+        │  Stage 4 (datasets): query the Image rows, partition by
+        │                      train/test, assemble the versioned dataset
+        │                      hierarchy (Complete, Split, Labeled_Split,
+        │                      small subsamples)
+        ▼
+Versioned Datasets the model consumes
+```
+
+The four stages map one-to-one to `--phase` values and to a single-purpose
+module each. Each module is a worked example of one DerivaML pattern you'd
+reuse when writing a loader for your own data:
 
 | Stage (`--phase`) | Module | Pattern demonstrated |
 |---|---|---|
-| `schema` | [`_cifar10_schema.py`](src/scripts/_cifar10_schema.py) | Catalog + schema setup: create or connect, register the domain model (asset table, vocabulary, feature), declare workflow and dataset types |
-| `register` | [`_cifar10_register.py`](src/scripts/_cifar10_register.py) | Source-image registration: decode-time sampling → stable cache, `add_files` to register by-reference File dataset (`cifar10_source`) as Execution 1 |
-| `upload` | [`_cifar10_upload.py`](src/scripts/_cifar10_upload.py) | File-dataset consumption + upload: consume the source File dataset as an Input (Execution 2), upload Image assets, add classification features |
-| `datasets` | [`_cifar10_datasets.py`](src/scripts/_cifar10_datasets.py) | Dataset hierarchy: query existing assets, partition by attribute, assemble nested datasets with derived holdout splits |
+| `schema` | [`_cifar10_schema.py`](src/scripts/_cifar10_schema.py) | Catalog + schema setup: create or connect the catalog, then declare the domain model — asset table, vocabulary, feature, and the workflow/dataset types the later stages tag with |
+| `register` | [`_cifar10_register.py`](src/scripts/_cifar10_register.py) | Source-image registration: class-balanced sampling → stable cache → `add_files` registers the PNGs as a by-reference `File` dataset (`cifar10_source`). This is the loader's first execution |
+| `upload` | [`_cifar10_upload.py`](src/scripts/_cifar10_upload.py) | File-dataset consumption + upload: consume the `File` dataset as an execution Input, upload the `Image` assets, attach a classification feature to each. This is the loader's second execution |
+| `datasets` | [`_cifar10_datasets.py`](src/scripts/_cifar10_datasets.py) | Dataset assembly: query the uploaded `Image` rows, partition by attribute, and build the nested dataset hierarchy with derived holdout splits |
 
-### Key design choices
+Run them together (`--phase all`, the default) for a normal load, or one at
+a time to resume after a partial failure — see the design choices below for
+why running them in isolation works.
 
-**Stages are independent.** Each stage reads back from the catalog
-rather than relying on in-memory state from earlier stages. The upload
-stage re-discovers the source File dataset via
-`ml.find_datasets(dataset_types=["CIFAR_Source"])` when run in isolation.
-The datasets stage queries `Image` rows + features. This means each stage
-works standalone — you can run them via `load-cifar10 --phase <stage>`
-against any catalog where the prior stages have completed, even from
-a different process invocation.
+### Why register first, then upload? (the two-execution pattern)
 
-**Two executions for source registration + upload.** The loader uses a
-two-execution ingest: Execution 1 (`CIFAR_Source_Registration`) registers
-the sampled source PNGs as a by-reference File dataset (no bytes uploaded);
-Execution 2 (`CIFAR_Image_Upload`) consumes that File dataset as an Input
-and produces the `Image` assets as Outputs. Because both roles (Input source
-dataset, Output Image assets) attach to the same upload execution, the chain
-**source File dataset → upload exec → Image assets** is a recorded,
-traversable provenance edge.
+The single most important thing to understand about this loader is that it
+ingests data in **two executions**, not one:
 
-**Class encoded in filename.** The upload stage names uploaded files
+1. **Execution 1 — `CIFAR_Source_Registration`** registers the sampled PNGs
+   *by reference*. It creates `File` rows that point at the local cached
+   files via `tag://` URLs — **no pixel bytes are copied into the catalog's
+   object store.** The output is a `File` dataset (`cifar10_source`) whose
+   `train/` and `test/` children mirror the Toronto split.
+2. **Execution 2 — `CIFAR_Image_Upload`** consumes that `File` dataset as an
+   **Input**, reads the referenced pixels, and uploads them as `Image`
+   **assets** (this is the step that actually stores bytes), attaching a
+   ground-truth label feature to each.
+
+Why split it this way instead of just uploading the images directly?
+**Provenance.** Because the source `File` dataset is a declared *Input* of
+the upload execution and the `Image` assets are its *Outputs*, the catalog
+records a real, traversable edge:
+
+```
+source File dataset  ──input──▶  upload execution  ──output──▶  Image assets
+```
+
+Anyone (or any tool) can later ask an `Image` asset "where did you come
+from?" and walk back through the upload execution to the exact registered
+source files — and from there to the code and parameters that produced them.
+A one-shot upload would store the pixels but leave that lineage unrecorded.
+This is the DerivaML pattern for *"data that already exists on disk becomes
+catalog assets with their origin preserved"*, and the loader exists partly
+to demonstrate it.
+
+### Other design choices worth knowing
+
+**Stages are independent — each reads back from the catalog.** No stage
+relies on in-memory state handed down from an earlier one. When you run
+`--phase upload` in isolation, it re-discovers the source `File` dataset
+with `ml.find_datasets(dataset_types=["CIFAR_Source"])`; the `datasets`
+stage queries `Image` rows and their features directly. That's what makes
+`load-cifar10 --phase <stage>` resumable against any catalog where the
+earlier stages already ran, even from a fresh process.
+
+**The class is encoded in each filename.** Uploaded files are named
 `<partition>_<class>_<original_stem>.png` (e.g. `train_frog_42.png`). This
-lets the labeling sub-stage recover the class without in-memory state from
-the upload loop, and lets the datasets stage partition by train/test prefix
-without depending on either earlier stage.
+is deliberate: it lets the labeling step recover an image's class *from the
+catalog state* rather than from a variable held in memory during the upload
+loop, and it lets the `datasets` stage split train from test on the filename
+prefix — keeping every stage independent of the others.
 
-**`materialize=False` for by-reference inputs.** The source File dataset
-carries `tag://` local-path URLs (not hatrac). Consuming it as an execution
-Input requires `DatasetSpec(materialize=False)` — the default (True) would
-attempt to byte-fetch those URLs via bag materialization, which fails. The
+**By-reference inputs need `materialize=False`.** The source `File` dataset's
+rows carry `tag://` local-path URLs, not object-store (`hatrac`) URLs.
+Consuming it as an execution Input therefore uses
+`DatasetSpec(materialize=False)` — the default (`True`) would try to
+byte-fetch those `tag://` URLs through bag materialization and fail. The
 upload stage resolves the `tag://` URLs to local paths itself.
 
 ### Reusing for your own data
 
-When adapting this template for your own data:
+The four stage modules are the seams you replace. Lines marked
+`# DOMAIN: replace for your data` flag the exact edit points inside each
+module:
 
-1. Replace `_cifar10_source.py` (the data-source layer — downloads the
-   archive, samples + writes PNGs into a stable cache, writes `labels.csv`)
-   with your own source code.
-2. Tweak `_cifar10_schema.py` to declare your domain model (asset table for
-   your data type, vocabulary for your categories and dataset types, feature
-   for whatever labels apply).
-3. Tweak `_cifar10_register.py` to stage your source files into the cache
-   and register them as a by-reference File dataset (Execution 1). The
-   `# DOMAIN: replace for your data` markers in the file identify the seams.
-4. Tweak `_cifar10_upload.py` to consume the registered File dataset as an
-   Input (Execution 2), upload your data with whatever naming convention lets
-   your features and datasets be derived from the catalog state.
-5. Tweak `_cifar10_datasets.py` to assemble the dataset hierarchy that
+1. Replace `_cifar10_source.py` — the data-source layer (downloads the
+   archive, samples and writes PNGs into a stable cache, writes
+   `labels.csv`) — with code that produces your own source files.
+2. Adjust `_cifar10_schema.py` to declare your domain model: an asset table
+   for your data type, vocabularies for your categories and dataset types,
+   and a feature for whatever labels apply.
+3. Adjust `_cifar10_register.py` to stage your source files into the cache
+   and register them as a by-reference `File` dataset (Execution 1).
+4. Adjust `_cifar10_upload.py` to consume that `File` dataset as an Input
+   (Execution 2) and upload your data, using a naming or metadata convention
+   that lets the features and datasets be derived from catalog state.
+5. Adjust `_cifar10_datasets.py` to assemble the dataset hierarchy that
    matches your experimental design.
 
-The orchestrator (`load_cifar10.py`) stays as a thin CLI shim —
-you only edit it to update imports and the summary banner labels.
+The orchestrator (`load_cifar10.py`) stays a thin CLI shim — you only edit
+it to update the stage imports and the summary-banner labels.
 
 ## Model
 
