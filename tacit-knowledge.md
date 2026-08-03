@@ -10,8 +10,16 @@ tags: [tacit-knowledge, provenance, deriva-ml]
 
 # Tacit Knowledge
 
-This file records **tacit knowledge** — the *why*, the *intent*, and the
-*background* behind decisions made about this project's models and data.
+**Tacit knowledge** is knowledge gained through experience and practice —
+context-dependent, and hard to codify or transfer through documentation
+(Polanyi). Its fully embodied core (intuition, pattern-recognition earned by
+doing) cannot be written down; what *can* be captured is the **externalizable
+shell** around it — the decisions made, the alternatives weighed and rejected,
+and the *why* a future teammate would otherwise have to reconstruct or re-learn
+the hard way. This file captures that shell and points at the rest.
+
+It records the *why*, the *intent*, and the *background* behind decisions made
+about this project's models and data.
 
 The **catalog** is the source of record for everything else: data contents,
 RIDs, dataset versions, workflow URLs and checksums, executions, lineage.
@@ -159,5 +167,68 @@ to a dev label and requires a fresh `release()` + a config `version=` bump + com
 before the next run, or the execution's git hash won't match the bytes loaded.
 Validation done: all 12 RIDs resolve at `0.2.0` (released), `datasets.py` imports,
 and the config smoke tests pass (82 passed / 3 skipped).
+
+---
+
+<a id="tk-004"></a>
+### tk-004 — Catalog 3 destroyed by a local-stack rebuild; configs now point at a non-existent catalog
+**When:** 2026-06-30T14:00:00-07:00
+**By:** Carl Kesselman (carl@isi.edu)
+**Supported by:** [tk-001](#tk-001) (created catalog 3), [tk-003](#tk-003) (wired configs to it)
+
+**What:** The local Deriva stack on `localhost` was torn down and rebuilt during this
+session (whole-stack restart — ermrest, authn, hatrac, and the MCP server all cycled
+on port 443). **Catalog 3 did not survive the rebuild** — there are currently no
+catalogs on the host. Confirmed three ways: direct `GET /ermrest/catalog/3` → 404, the
+deriva-ml Python API `lookup_dataset('77AP')` → 404, and the now-authenticated MCP
+tools (`list_schemas`, `check_authentication`) all → 404 on catalog 3. Catalog RIDs
+`5MCR`/`77AP`/… and execution `78B8` from [tk-001](#tk-001)/[tk-003](#tk-003) no longer
+resolve — the `ml.cite()` snapshot URLs in those entries are now dangling.
+
+**Consequence for downstream readers:** `src/configs/deriva.py` (`default_deriva` →
+localhost/catalog 3) and all 12 `DatasetSpecConfig` entries in `src/configs/datasets.py`
+(committed at [5a017fd]) now point at a catalog that no longer exists — every
+dataset-referencing run will fail "catalog 3 not found." This is the *same* stale-RID
+class the example ships with (README §7), just re-created locally. To make the example
+runnable again: re-run `load-cifar10 --create-catalog cifar10` (mints a NEW catalog id,
+almost certainly **not** 3), then re-release the datasets and re-wire both config files
+to the new id + RIDs. Nothing about the config *structure* is wrong — only the catalog
+id and RIDs are dangling. The tk-001/tk-003 rationale still holds for the re-created
+catalog; only the concrete ids change.
+
+**Why recorded:** so a future reader doesn't waste time debugging "MCP is broken" when
+the 404s are correct — the MCP connection and auth are fine (verified this session);
+the catalog is simply gone. Ephemerality of a local dev stack is the lesson: RIDs
+minted against a throwaway localhost catalog are themselves throwaway.
+
+---
+
+<a id="tk-005"></a>
+### tk-005 — Convention — verify the running MCP server version INSIDE its container, not from an on-disk venv
+**When:** 2026-06-30T14:20:00-07:00
+**By:** Carl Kesselman (carl@isi.edu)
+
+**What / the trap:** When asked "is the localhost MCP server running the latest
+`deriva-ml-mcp-plugin`," the intuitive check — read the version from
+`/Users/carl/GitHub/DerivaML/deriva-ml-mcp-plugin/.venv` — gave `0.7.2.dev4+g45d80da`
+and a false "behind latest" conclusion. That venv is a **development checkout**, NOT
+what serves `https://localhost/mcp`.
+
+**Ground truth:** the localhost Deriva stack runs in **docker**. The MCP server is the
+container **`deriva-mcp-test`** (image `deriva-localhost-deriva-mcp-test`, listens on
+:8000, fronted by the `rproxy` traefik container on :443). The authoritative version
+check is *inside* that container:
+`docker exec deriva-mcp-test python -c "import importlib.metadata as m; print(m.version('deriva-ml-mcp-plugin'))"`
+→ which returned **0.8.0** (the latest tag), with `deriva-mcp-core 0.1.0` and
+`deriva-ml 1.54.3`. So the running server WAS on the latest plugin; the disk-venv read
+was simply the wrong source.
+
+**Consequence for downstream readers:** To answer "what version is the localhost MCP
+server actually running," `docker exec deriva-mcp-test …` (or read the container image
+build), never a project `.venv`. Same for the `deriva-ml` the server imports — it's the
+container's `1.54.3`, independent of whatever any local project pins. `docker ps` shows
+the full localhost stack (deriva-webserver, deriva-postgres, deriva-mcp-test, keycloak,
+jupyterhub, rabbitmq, monitoring). The whole stack cycling on port 443 is what
+destroyed catalog 3 in [tk-004](#tk-004).
 
 ---
