@@ -271,4 +271,19 @@ is now back in sync with the template as of this date; the remaining audit delta
 all either intentional CIFAR domain content or correctly-omitted template scratch
 (`validate_multirun.py`, `dist/`, the generic config stubs).
 
+**Follow-up verification (full API-consistency audit vs installed 1.55.1):** went
+beyond the smoke tests — introspected the real 1.55.1 signatures and checked *every*
+deriva-ml call site across the model, the four `_cifar10_*` scripts, the ROC notebook,
+and the configs. Result: **zero inconsistencies** — 29 imported symbols resolve, all 7
+model/script modules import clean, every call site's args match the installed
+signatures, and return-shape accesses (`SplitResult`/`SubsampleResult.*.rid`,
+`AssetFilePath`, bag attrs) all exist. The `split_dataset`/`subsample` breaking change
+is already handled: all 4 call sites pass `partition_by="element"` (code cites
+`deriva-ml#254`). One latent library asymmetry noted but NOT a defect here:
+`AssetFilePath.file_name` is a `Path` for downloaded *input* assets but a `str` for
+*output* assets — the ROC notebook reads `.file_name.name` on downloaded inputs (a
+`Path`), which is correct; a future contributor repointing that loop at output assets
+would hit `str` and must guard. Confidence in the 1.55.1 bump is now empirical, not
+just inherited from the template's claim.
+
 ---
