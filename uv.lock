@@ -306,7 +306,7 @@ wheels = [
 [[package]]
 name = "bdbag"
 version = "1.9.0.dev0"
-source = { git = "https://github.com/fair-research/bdbag?rev=1.9.0-dev#4de3a48b2132afb7e0ee26768b745da5cfd6cbe6" }
+source = { git = "https://github.com/fair-research/bdbag.git?rev=1.9.0-dev#4de3a48b2132afb7e0ee26768b745da5cfd6cbe6" }
 dependencies = [
     { name = "bagit" },
     { name = "bagit-profile" },
@@ -957,7 +957,7 @@ wheels = [
 [[package]]
 name = "deriva"
 version = "2.0.0.dev0"
-source = { git = "https://github.com/informatics-isi-edu/deriva-py?rev=943bfa394c8246ae379b4a15b3f7b615d7da1fdd#943bfa394c8246ae379b4a15b3f7b615d7da1fdd" }
+source = { git = "https://github.com/informatics-isi-edu/deriva-py?rev=0913e84959f34129c7d502c8416b72ad140c9924#0913e84959f34129c7d502c8416b72ad140c9924" }
 dependencies = [
     { name = "bdbag" },
     { name = "fair-identifiers-client" },
@@ -970,14 +970,15 @@ dependencies = [
     { name = "pydantic" },
     { name = "python-dateutil" },
     { name = "requests" },
+    { name = "setuptools" },
     { name = "sqlalchemy" },
     { name = "urllib3" },
 ]
 
 [[package]]
 name = "deriva-ml"
-version = "1.54.0"
-source = { git = "https://github.com/informatics-isi-edu/deriva-ml.git#f523eece10bd6752f638225dff53dfa37b7aacc0" }
+version = "1.55.1"
+source = { git = "https://github.com/informatics-isi-edu/deriva-ml.git#d2c5bc8e95050c7eb74b4e143cd1b333319c0ccd" }
 dependencies = [
     { name = "bdbag" },
     { name = "bump-my-version" },

@@ -1,18 +1,18 @@
-"""Workflow Configuration.
+"""Workflow configurations.
 
-This module defines workflow configurations for DerivaML executions.
+Configuration Group: ``workflow``
+---------------------------------
+A :class:`~deriva_ml.execution.Workflow` describes the computational pipeline
+behind a run — its name, a human-readable description, and one or more
+workflow types — and automatically captures Git provenance (repository URL,
+commit checksum, version) when an execution starts. The runner selects one
+with ``workflow=<name>``.
 
-Configuration Group: workflow
------------------------------
-A Workflow represents a computational pipeline and its metadata. It describes
-what the code does (name, description, type) and automatically captures Git
-repository information (URL, checksum, version) for provenance tracking.
+REQUIRED: a config named ``default_workflow`` must be registered in this group.
+It is used when no ``workflow`` override is supplied.
 
-REQUIRED: A configuration named "default_workflow" must be defined.
-This is used as the default workflow when no override is specified.
-
-Workflow types can be a single string or a list of strings for multi-faceted
-categorization (e.g., ["Training", "Image Classification"]).
+``workflow_type`` may be a single string or a list of strings for multi-faceted
+categorization (e.g. ``["Training", "Image Classification"]``).
 
 Example usage:
     # Use default workflow
