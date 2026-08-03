@@ -232,3 +232,43 @@ jupyterhub, rabbitmq, monitoring). The whole stack cycling on port 443 is what
 destroyed catalog 3 in [tk-004](#tk-004).
 
 ---
+
+<a id="tk-006"></a>
+### tk-006 — Resynced the shared skeleton with deriva-ml-model-template (tacit-KB system, deriva-ml 1.55.1, orphan cleanup)
+**When:** 2026-08-03T14:00:00-07:00
+**By:** Carl Kesselman (carl@isi.edu)
+
+**What:** A consistency audit of this repo against the current
+`deriva-ml-model-template` found the load-bearing config scaffolding (`base.py`,
+`model_protocol.py`, the store/registration patterns) byte-identical, with drift
+concentrated in three fixable places. Applied all of them: (1) ported the template's
+**tacit-knowledge artifact system** — `.gitattributes` `merge=union` drivers for the
+three tacit files, `docs/tacit-knowledge/{topics.md,retrieval-catalog.md}`, and the
+Polanyi "externalizable shell" preamble (committed separately, [tk-KB commit]); (2)
+bumped the **deriva-ml lock `1.54.0` → `1.55.1`** (git `d2c5bc8`) to match the template;
+(3) deleted orphaned `scripts/upload_assets.py` + `scripts/assets.toml` (the template
+pruned these; zero references here), and refreshed two lagging config docstrings
+(`deriva.py` dev-config naming, `workflow.py` header) + added `.superpowers/` to
+`.gitignore`.
+
+**Why the deriva-ml bump is safe here (verified, not assumed):** the template's own
+record claims 1.45→1.55.1 is API-compatible because the skeleton consumes deriva-ml
+through a fixed narrow surface (the ~14 imported symbols + the two CLI entry points),
+all still present at their import paths in 1.55.1. This example adds CIFAR domain code
+on top but consumes the *same* skeleton surface, so the claim transfers. Confirmed
+locally: `uv sync` clean, **config smoke tests 82 passed / 3 skipped** on 1.55.1, and
+`deriva-ml-run --list-configs` resolves. The one breaking change in range —
+`split_dataset` gaining a required `partition_by` param — does not affect this repo: it
+never calls `split_dataset` (splitting is a user/loader operation, not baked into the
+example's source). A future contributor wiring `split_dataset` in must pass
+`partition_by="element"` (safe per-element) or `"row"` (legacy) when `row_per` differs
+from `element_table`.
+
+**Consequence for downstream readers:** The `pyproject.toml` floor stays `>=1.42,<2.0`
+(documents when `subsample()`/`Split_Partition` landed; still a valid minimum) — only
+the lock moved, which is what pins the concrete version. The example's shared skeleton
+is now back in sync with the template as of this date; the remaining audit deltas were
+all either intentional CIFAR domain content or correctly-omitted template scratch
+(`validate_multirun.py`, `dist/`, the generic config stubs).
+
+---
