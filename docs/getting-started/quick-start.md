@@ -80,7 +80,7 @@ To load into an existing catalog instead of creating one, use
 The dataset configs in `src/configs/datasets.py` ship with RIDs from a demo
 catalog — replace them with the RIDs `load-cifar10` just printed, and set
 `src/configs/deriva.py` to your hostname and catalog id. See
-[README §7](https://github.com/informatics-isi-edu/deriva-ml-cifar-example#readme)
+[README §6](https://github.com/informatics-isi-edu/deriva-ml-cifar-example#readme)
 for the exact procedure — this is the most common first-run snag. Commit the
 config change before running (DerivaML records the git commit for provenance).
 

@@ -84,7 +84,7 @@ creates — open one to see your images, labels, and splits in the catalog UI.
 > **Note:** After loading, the dataset RIDs (record IDs) in
 > `src/configs/datasets.py` must point at *your* catalog. The loader prints the
 > RIDs it created; wire them into the config before training. See
-> [README §7](README.md) for the procedure — this is the most common first-run
+> [README §6](README.md) for the procedure — this is the most common first-run
 > snag.
 
 ## The datasets the loader creates

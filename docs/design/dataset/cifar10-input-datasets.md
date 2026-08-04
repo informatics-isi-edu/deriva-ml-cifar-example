@@ -97,9 +97,8 @@ split/subsample operation that derived them.
 
 ## Consumption
 
-- Pinned (per catalog) in `src/configs/datasets.py` — ship as empty
-  placeholders, filled with a released version per README §7, never a
-  dev/"current" label.
+- Pinned (per catalog) in `src/configs/datasets.py`, filled with a released
+  version per README §6, never a dev/"current" label.
 - Downstream experiment designs: all 8 in `docs/design/experiment/`.
 
 ## Upstream designs
