@@ -126,6 +126,8 @@ the `/mcp` flow).
 
 <a id="tk-003"></a>
 ### tk-003 — Released all 12 catalog-3 datasets to 0.2.0 and wired configs ([dataset 77AP](https://localhost/id/3/77AP@35A-SK1B-XRTR))
+> Superseded by [tk-007](#tk-007) — the config-wiring half of this decision was reverted; configs ship as empty placeholders, not catalog-3 RIDs. The dataset *release* actions remain valid history (though the catalog itself is gone — see [tk-004](#tk-004)).
+
 **When:** 2026-06-30T09:30:00-07:00
 **By:** Carl Kesselman (carl@isi.edu)
 **Supported by:** [tk-001](#tk-001) (created the catalog + datasets these releases promote)
@@ -285,5 +287,42 @@ is already handled: all 4 call sites pass `partition_by="element"` (code cites
 `Path`), which is correct; a future contributor repointing that loop at output assets
 would hit `str` and must guard. Confidence in the 1.55.1 bump is now empirical, not
 just inherited from the template's claim.
+
+---
+
+<a id="tk-007"></a>
+### tk-007 — Reverted the config-wiring: configs ship as empty placeholders, not catalog RIDs
+**When:** 2026-08-03T00:00:00-07:00
+**By:** Carl Kesselman (carl@isi.edu)
+**Supersedes:** [tk-003](#tk-003) (its config-wiring half — the dataset-release actions in tk-003 still stand as history)
+
+**What:** Reverted `src/configs/datasets.py` (all 12 `DatasetSpecConfig` entries → empty
+`datasets_store([], name=...)` lists, including `default_dataset`) and
+`src/configs/deriva.py` (`default_deriva` → the `localhost`/`0` placeholder). No live
+catalog id or dataset RID is committed to the configs anymore.
+
+**Why (this reverses tk-003 deliberately):** A **reference example** must not ship RIDs
+from any specific catalog. `datasets.py`'s own module docstring states the shipped
+contract: *"empty by default because RIDs are catalog-specific and would be stale on any
+fresh clone… a fresh clone must not silently run against someone else's RIDs."* tk-003
+wired in catalog-3's RIDs, which directly violated that contract — and made worse when
+catalog 3 was destroyed ([tk-004](#tk-004)), leaving the committed configs pointing at a
+nonexistent catalog. Empty placeholders are the correct shipped state: they pass config
+validation (loading), but fail loudly at *execution* time ("Dataset '' not found") so a
+cloner is forced to run `load-cifar10` and wire their *own* RIDs before any run. This is
+the desired fail-closed behavior, not a regression.
+
+**Consequence for downstream readers:** The example ships runnable-after-setup, not
+runnable-out-of-the-box: a fresh clone must (1) `load-cifar10 --create-catalog …`, then
+(2) fill `datasets.py` with the printed RIDs + released versions and point `deriva.py`
+(or `--host/--catalog`) at the catalog, then (3) commit before running (README §6). Per-
+user RIDs belong only in a developer's *local, uncommitted* edit or a `src/configs/dev/`
+override — never in the tracked defaults. The config smoke tests still pass (82/3) with
+empty placeholders, since they validate config *loading*, which empty lists satisfy.
+
+**Weighed alternatives:** Keep the catalog-3 RIDs (rejected — foreign/stale RIDs in a
+shipped example; already dangling per tk-004); ship a `src/configs/dev/` example override
+instead (deferred — not needed to restore the correct default, and would itself pin a
+specific catalog).
 
 ---
