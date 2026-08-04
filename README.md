@@ -190,10 +190,26 @@ you need them for the next step.
 
 ### 6. Update configs for your catalog
 
-`src/configs/datasets.py` ships with RIDs from a previous demo catalog.
-After running `load-cifar10`, replace each `DatasetSpecConfig(rid=...)` with
-the RID the loader reported, and update each `version=` to the version the
-loader assigned (visible via `ml.find_datasets()` after loading).
+`src/configs/datasets.py` ships with **empty placeholders** — no RIDs, because
+RIDs are catalog-specific and would be stale on any clone. After running
+`load-cifar10`, fill each empty list with a `DatasetSpecConfig(rid=..., version=...)`
+using the RID and released version the loader reported (also visible via
+`ml.find_datasets()` after loading). For example, `datasets_store([],
+name="cifar10_complete")` becomes:
+
+```python
+datasets_store(
+    with_description(
+        [DatasetSpecConfig(rid="<your-rid>", version="<your-version>")],
+        "Complete CIFAR-10 corpus.",
+    ),
+    name="cifar10_complete",
+)
+```
+
+Also set `default_dataset` (the no-override default) to your most-used dataset —
+`cifar10_small_labeled_split` is the recommended dev default. Map each config
+name to the dataset the loader created:
 
 | Config name | Loader output |
 |---|---|
