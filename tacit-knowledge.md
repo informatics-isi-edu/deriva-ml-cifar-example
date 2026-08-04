@@ -366,3 +366,43 @@ state. Worth reporting upstream: deriva-ml should migrate (or version-check and 
 execution-state table rather than crashing on a missing column.
 
 ---
+
+<a id="tk-009"></a>
+### tk-009 — End-to-end validation passed: full CIFAR workflow runs and gives correct results
+**When:** 2026-08-03T19:05:00-07:00
+**By:** Carl Kesselman (carl@isi.edu)
+**Supported by:** [tk-008](#tk-008) (the one blocker hit + fixed en route)
+
+**What:** Ran the entire shipped CIFAR workflow end-to-end from a clean worktree branched
+off `main` (empty-placeholder configs — the real fresh-clone experience), against a new
+throwaway catalog `cifar10_e2e` (localhost / catalog **4**). All five stages passed and the
+analysis produced scientifically correct answers:
+- **Load** — `load-cifar10` created the catalog + 10,000 images (5k/5k) + 10,000 label
+  features + all 12 datasets, via the two-execution by-reference→upload ingest.
+- **Release + wire** — released all 12 datasets to `0.2.0`; filled `datasets.py`/`assets.py`/
+  `deriva.py` on the worktree branch only (never merged — main keeps empty placeholders per
+  [tk-007](#tk-007)).
+- **Train** — `deriva-ml-run +experiment=cifar10_quick` → execution `Uploaded`, weights +
+  log + prediction CSV committed, 100 predictions recorded. 3-epoch test acc 13→19→23% (as
+  expected for ~500 images).
+- **Sweep** — `+multirun=lr_sweep` → 1 parent + 4 child executions (nested provenance intact).
+- **ROC** — `deriva-ml-run-notebook roc_analysis.ipynb assets=roc_lr_sweep` → produced 4
+  per-model ROC JPGs + a comparison plot + `roc_metrics.csv`.
+
+**Why "correct answer", not just "ran":** the lr-sweep AUCs came out exactly as the science
+predicts — lr=0.001 best (Macro-AUC **0.755**, 29% acc), lr=0.1 collapsed to **AUC ≈ 0.502**
+(pure chance, matching its 10% accuracy and exploded epoch-1 loss). Per-class AUCs track known
+CIFAR difficulty (automobile/ship easiest ~0.83–0.86, bird/cat hardest). A too-high learning
+rate destabilizing training and scoring at chance is the textbook result a sweep exists to
+surface — the pipeline reproduces it.
+
+**Consequence for downstream readers:** The shipped example is validated to run and produce
+correct results end-to-end as of deriva-ml 1.55.1 / plugin 0.8.0. Final lineage: 13 executions,
+11 `Uploaded`, plus 1 `Aborted` + 1 `Stopped` (the [tk-008](#tk-008) crash + its cleanup —
+correctly recorded as non-`Uploaded` terminal states, not hidden). The `cifar10_e2e` catalog
+(localhost/4) is left in place for inspection. The only friction encountered was the tk-008
+stale-state-DB crash, which is a local-storage issue, not an example defect. The one workflow
+step not exercised: `--phase`-by-`--phase` isolated resume (the full `--phase all` path was
+run instead).
+
+---
