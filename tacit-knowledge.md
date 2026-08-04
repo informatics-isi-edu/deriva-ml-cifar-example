@@ -326,3 +326,43 @@ instead (deferred — not needed to restore the correct default, and would itsel
 specific catalog).
 
 ---
+
+<a id="tk-008"></a>
+### tk-008 — Tooling gotcha — `load-cifar10` crashes on a stale local execution-state DB (`no such column: download_duration`)
+**When:** 2026-08-03T18:50:00-07:00
+**By:** Carl Kesselman (carl@isi.edu)
+
+**What / the failure:** During an end-to-end validation run, `load-cifar10` crashed mid-load
+with `sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such column:
+download_duration` on `UPDATE execution_state__executions`. This is **not** a bug in the
+example or the catalog — it's a **stale local SQLite execution-state store**. deriva-ml
+1.55.x tracks each run's lifecycle in a per-catalog working DB at
+`~/.deriva-ml/<host>/<catalog_id>/catalogs/<host>__<catalog_id>/working/main.db`
+(table `execution_state__executions`). When that file was created by an **older deriva-ml**
+whose schema predates the `download_duration` / `upload_duration` columns, the newer code
+writes a column the table doesn't have, and deriva-ml does **not** auto-migrate the existing
+table — so it hard-crashes.
+
+**Why it bit here (the collision):** `--create-catalog cifar10_e2e` minted catalog **id 4**,
+whose local working-dir path (`~/.deriva-ml/localhost/4/`) still held leftover state from a
+*previous, unrelated* catalog 4 (its `databases/.../test-schema.db` even carried an eye-ai-style
+`BoundingBox`/`Subject` schema). The stale `working/main.db` from that prior era is what
+lacked the column. deriva-ml reuses the working dir by catalog id, so a recycled id inherits
+old local state.
+
+**Fix (local-state only, never touches the server catalog):** remove (or move aside) the
+stale state DB, then re-run — deriva-ml recreates it with the current schema:
+`mv ~/.deriva-ml/localhost/<id>/catalogs/localhost__<id>/working/main.db{,.stale-bak}`.
+Re-running with `--catalog-id <id>` (schema phase is idempotent) then completed cleanly
+(10k images, 12 datasets). This is the local-storage-management surface (the
+`/deriva-ml:manage-deriva-storage` skill / `clean_execution_dirs`), not something the MCP
+server or the example repo owns.
+
+**Consequence for downstream readers:** If a `load-cifar10` (or any `deriva-ml-run`) crashes
+with `no such column: download_duration` (or a similar `execution_state__executions` column
+error), it's a stale local state DB from an older deriva-ml — clear that working DB, don't
+debug the example. Watch for recycled catalog ids inheriting stale `~/.deriva-ml/<host>/<id>/`
+state. Worth reporting upstream: deriva-ml should migrate (or version-check and rebuild) the
+execution-state table rather than crashing on a missing column.
+
+---
