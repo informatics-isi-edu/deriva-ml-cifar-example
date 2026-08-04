@@ -26,12 +26,12 @@ deriva_store(
     DerivaMLConfig,
     name="default_deriva",
     hostname="localhost",
-    catalog_id=3,  # CIFAR-10 catalog created by load-cifar10 on 2026-06-29 (tk-001)
+    catalog_id=0,  # placeholder — set to your catalog ID, or override via --catalog
     use_minid=False,
     zen_meta={
         "description": (
-            "Local CIFAR-10 catalog (localhost, catalog 3, schema cifar10). "
-            "Override at the CLI with --host/--catalog for a different target."
+            "Placeholder connection. Replace hostname/catalog_id with your "
+            "catalog, or override at the CLI with --host/--catalog."
         )
     },
 )
