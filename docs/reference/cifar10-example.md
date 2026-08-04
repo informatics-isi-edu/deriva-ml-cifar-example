@@ -1,49 +1,63 @@
 # CIFAR-10 Example
 
-This template includes a complete example for training a CNN on the CIFAR-10 dataset, demonstrating the full DerivaML workflow.
+This repository is a complete example for training a CNN on the CIFAR-10
+dataset, demonstrating the full DerivaML workflow. For a guided introduction —
+including a "DerivaML in one minute" concept table for readers new to
+DerivaML — see the
+[CIFAR10 walkthrough](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/CIFAR10.md).
+This page is a flag-level reference for the loader and model configs.
 
 ## Overview
 
 The example includes:
-- Data loading script to populate a catalog
-- CNN model with configurable architecture
+- The `load-cifar10` loader that creates and populates a catalog
+- A 2-layer CNN with configurable architecture
 - Multiple configuration variants
 - Full provenance tracking
 
 ## Loading CIFAR-10 Data
 
-First, load CIFAR-10 images into a Deriva catalog:
+Load CIFAR-10 images into a Deriva catalog. First run — create a fresh catalog:
 
 ```bash
-uv run load-cifar10 --host <hostname> --catalog_id <catalog_id> [options]
+uv run load-cifar10 --hostname <hostname> --create-catalog cifar10 --num-images 10000
 ```
 
-### Required Arguments
+Or load into an existing catalog:
 
-| Argument | Description |
-|----------|-------------|
-| `--host` | Deriva server hostname (e.g., `<hostname>`) |
-| `--catalog_id` | Catalog ID to load data into |
+```bash
+uv run load-cifar10 --hostname <hostname> --catalog-id <catalog_id> --num-images 10000
+```
 
-### Optional Arguments
+### Arguments
+
+`--hostname` is always required. Exactly one of `--catalog-id` or
+`--create-catalog` must be given (they are mutually exclusive).
 
 | Argument | Default | Description |
 |----------|---------|-------------|
-| `--num_images` | 100 | Number of images to load |
-| `--domain_schema` | `cifar10` | Domain schema name |
-| `--working_dir` | | Working directory for temp files |
-| `--batch_size` | 50 | Batch size for uploads |
-| `--train_only` | | Only load training images |
-| `--test_only` | | Only load test images |
+| `--hostname HOSTNAME` | *(required)* | Deriva server hostname (e.g. `localhost`) |
+| `--catalog-id CATALOG_ID` | | Load into this existing catalog |
+| `--create-catalog PROJECT_NAME` | | Create a fresh catalog and point the alias `PROJECT_NAME` at it |
+| `--num-images N` | *(all)* | Number of images to load (class-balanced sample) |
+| `--domain-schema DOMAIN_SCHEMA` | `cifar10` | Domain schema name |
+| `--batch-size BATCH_SIZE` | 500 | Batch size for dataset-member additions |
+| `--phase {all,schema,register,upload,datasets,cleanup}` | `all` | Run a single stage (resume after a partial failure) |
+| `--dry-run` | | Validate config + connection without writing to the catalog |
+| `--show-urls` | | Print a browsable Chaise URL for each dataset created |
+| `--keep-source-cache` | | Skip cleanup; leave the staged source images in place |
 
-### Example
+### Examples
 
 ```bash
-# Load 500 images
-uv run load-cifar10 --host <hostname> --catalog_id 5 --num_images 500
+# Create a catalog and load 10,000 images (typical first run)
+uv run load-cifar10 --hostname <hostname> --create-catalog cifar10 --num-images 10000 --show-urls
 
-# Load only training images
-uv run load-cifar10 --host localhost --catalog_id 45 --num_images 1000 --train_only
+# Load 1,000 images into an existing catalog
+uv run load-cifar10 --hostname localhost --catalog-id 45 --num-images 1000
+
+# Re-run just one stage after a partial failure
+uv run load-cifar10 --hostname localhost --catalog-id 45 --phase datasets
 ```
 
 ## Model Architecture
@@ -156,7 +170,7 @@ Your datasets need:
 
 ## Dataset Configurations
 
-The template includes pre-configured datasets for different use cases. Understanding the difference between labeled and unlabeled datasets is critical for proper evaluation.
+The example ships several pre-configured datasets for different use cases. Understanding the difference between labeled and unlabeled datasets is critical for proper evaluation.
 
 ### Labeled vs Unlabeled Datasets
 
@@ -179,7 +193,11 @@ The template includes pre-configured datasets for different use cases. Understan
 
 ### Available Dataset Configurations
 
-| Configuration | RID | Images | Description |
+The RIDs below are illustrative values from a demo catalog. **Yours will
+differ** — `load-cifar10` prints the RIDs it created in *your* catalog, and you
+wire those into `src/configs/datasets.py`. The image counts assume a full load.
+
+| Configuration | RID (demo) | Images | Description |
 |--------------|-----|--------|-------------|
 | **Full Datasets** |
 | `cifar10_complete` | 28CT | 10,000 | Complete dataset (all images) |

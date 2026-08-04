@@ -46,8 +46,8 @@ Install extra groups on demand:
 # Jupyter notebook support
 uv sync --group=jupyter
 
-# PyTorch
-uv sync --group=pytorch
+# PyTorch (required by the CIFAR-10 model)
+uv sync --group=torch
 
 # TensorFlow
 uv sync --group=tensorflow
@@ -153,7 +153,7 @@ uv run deriva-globus-auth-utils login --host <dev-hostname>
 
 ## GitHub Actions
 
-The template includes GitHub Actions workflows in `.github/workflows/`:
+This repo includes GitHub Actions workflows in `.github/workflows/`:
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|

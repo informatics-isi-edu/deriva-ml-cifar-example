@@ -1,5 +1,5 @@
-site_name: DerivaML Model Template
-site_url: https://informatics-isi-edu.github.io/deriva-ml-model-template
+site_name: DerivaML CIFAR-10 Example
+site_url: https://informatics-isi-edu.github.io/deriva-ml-cifar-example
 theme:
   name: material
   features:

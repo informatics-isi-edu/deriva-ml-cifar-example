@@ -188,7 +188,9 @@ experiment_store(
 1. **Name experiments descriptively**: Use names that describe what's different
 2. **Document your experiments**: Add a `description` field explaining the purpose
 3. **Version your data**: Use specific dataset versions in experiments
-4. **Track results**: Each run creates an Execution record in the catalog
+4. **Track results**: Each run creates an *Execution* record in the catalog —
+   the catalog's record of one run, linking the exact code commit, config, input
+   datasets, and output files so the run is reproducible
 5. **Prefer named multiruns** over ad-hoc `--multirun` sweeps for reproducibility
 
 ## Multirun Output

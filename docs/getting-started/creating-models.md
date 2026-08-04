@@ -1,6 +1,14 @@
 # Creating a New Model
 
-This guide walks you through adding a new model to your DerivaML project step by step.
+This guide walks you through adding a new model to a DerivaML project step by
+step. It's written generically — swap in your own network — but the CIFAR-10 CNN
+that ships in this repo is a complete worked instance of everything below; see
+[The worked example in this repo](#the-worked-example-in-this-repo).
+
+!!! tip "New to DerivaML?"
+    Start with the [CIFAR10 walkthrough](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/CIFAR10.md),
+    whose "DerivaML in one minute" section defines the terms used here
+    (execution, workflow, asset, dataset).
 
 ## Overview
 
@@ -28,7 +36,13 @@ def my_model(
     epochs: int = 10,
     batch_size: int = 64,
     hidden_size: int = 128,
-    # Framework-injected parameters (always include these)
+    # Framework-injected parameters (always include these) —
+    # DerivaML calls your function inside an *execution* (one tracked run) and
+    # passes these in: `ml_instance` is your catalog connection; `execution`
+    # is that run's handle, which you use to pull input datasets
+    # (`execution.datasets`) and register output files
+    # (`execution.asset_file_path(...)`) so they land in the catalog with
+    # provenance.
     ml_instance: DerivaML = None,
     execution: Execution | None = None,
 ) -> None:
@@ -183,14 +197,19 @@ uv run deriva-ml-run model_config=my_model_default dry_run=true
 uv run deriva-ml-run +experiment=my_experiment
 ```
 
-## Complete Example
+## The worked example in this repo
 
-This template ships only a no-op placeholder model (`example_model` in
-`src/configs/model.py`). For a complete, runnable model — one that downloads and
-restructures image datasets, trains a CNN with configurable architecture, logs
-metrics, saves checkpoints, and tracks all provenance in the catalog — see the
-separate worked-example repo
-[`deriva-ml-cifar-example`](https://github.com/informatics-isi-edu/deriva-ml-cifar-example).
+You don't need to look elsewhere for a complete model — this repo *is* one. The
+CIFAR-10 CNN in [`src/models/cifar10_cnn.py`](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/src/models/cifar10_cnn.py)
+is a full, runnable implementation of the pattern above: it downloads and
+restructures the image dataset, trains a configurable 2-layer CNN, logs metrics,
+saves the weights and a prediction CSV as catalog assets, and records everything
+as an execution with full provenance. Its hyperparameter configs live in
+[`src/configs/cifar10_cnn.py`](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/src/configs/cifar10_cnn.py)
+(7 variants) and its experiment presets in
+[`src/configs/experiments.py`](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/src/configs/experiments.py).
+Read those alongside this guide as the concrete counterpart to the abstract
+steps.
 
 ## Checklist
 

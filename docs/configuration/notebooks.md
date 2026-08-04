@@ -155,12 +155,13 @@ The `BaseConfig` class provides these standard fields:
 
 ## Complete Example
 
-The template ships a generic notebook config scaffold in
-`src/configs/analysis.py`. Rename it (and add more) to match the notebooks you
-build under `notebooks/`:
+This repo's notebook config is `src/configs/roc_analysis.py`, which configures
+the ROC analysis notebook under `notebooks/`. The pattern below (a
+`notebook_config(...)` with a custom parameter dataclass) is what it uses; add
+more of these to match new notebooks you build:
 
 ```python
-# src/configs/analysis.py
+# src/configs/roc_analysis.py
 from dataclasses import dataclass
 from deriva_ml.execution import BaseConfig, notebook_config
 

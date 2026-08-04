@@ -103,7 +103,7 @@ main
 
 ## Gitignore Best Practices
 
-The template `.gitignore` excludes:
+The `.gitignore` excludes:
 
 ```
 # Environment

@@ -131,10 +131,11 @@ outputs/
 
 ### Check Catalog Records
 
-After a run completes, find the execution in the catalog:
+After a run completes, find the execution in the catalog. *Chaise* is Deriva's
+web interface for browsing the catalog in a browser.
 
 1. Get the Chaise URL from the output
-2. Or use MCP tools: `list_executions`
+2. Or use MCP tools: `deriva_ml_list_executions`
 3. Or browse the Execution table in Chaise
 
 ## Post-Run Tasks

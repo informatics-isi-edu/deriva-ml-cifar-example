@@ -14,32 +14,35 @@ DerivaML uses [hydra-zen](https://mit-ll-responsible-ai.github.io/hydra-zen/) fo
 ```
 src/configs/
 ├─ __init__.py          # Loads all config modules
+├─ base.py              # Base DerivaML config
 ├─ deriva.py            # DerivaML connection settings
-├─ datasets.py          # Dataset specifications
+├─ datasets.py          # Dataset specifications (RIDs + versions)
 ├─ assets.py            # Asset RID configurations
 ├─ workflow.py          # Workflow metadata
-├─ base.py              # Base DerivaModelConfig
-├─ workflow.py          # Workflow metadata
-├─ model.py             # Model function + hyperparameters
+├─ cifar10_cnn.py       # Model function + hyperparameter variants
 ├─ experiments.py       # Experiment presets
 ├─ multiruns.py         # Named multirun (sweep) configurations
-└─ analysis.py          # Notebook configurations
+└─ roc_analysis.py      # ROC notebook configuration
 ```
 
 ## Key Concepts
 
 ### Configuration Groups
 
-Configuration groups organize related settings. Each group has multiple named configurations:
+A **config group** is one swappable dimension of a run — which catalog, which
+dataset, which model hyperparameters — and you pick one named option from each
+group at launch (e.g. `model_config=cifar10_quick datasets=cifar10_labeled_split`).
+Each group has multiple named configurations. The example's actual groups and
+some of their configs:
 
-| Group | Purpose | Example Configs |
+| Group | Purpose | Example configs (real) |
 |-------|---------|-----------------|
-| `deriva_ml` | Catalog connection | `local`, `eye_ai`, `dev` |
-| `datasets` | Input data specification | `training`, `testing`, `full` |
-| `assets` | Input assets (weights, etc.) | `weights_v1`, `pretrained` |
-| `model_config` | Model hyperparameters | `quick`, `extended`, `regularized` |
-| `workflow` | Workflow metadata | `training_workflow`, `analysis_workflow` |
-| `experiment` | Preset combinations | `run1`, `baseline`, `ablation` |
+| `deriva_ml` | Catalog connection | `default_deriva` |
+| `datasets` | Input data specification | `cifar10_labeled_split`, `cifar10_small_labeled_split` |
+| `assets` | Input assets (weights, etc.) | `default_asset`, `no_assets` |
+| `model_config` | Model hyperparameters | `cifar10_quick`, `cifar10_extended`, `cifar10_regularized` |
+| `workflow` | Workflow metadata | `cifar10_cnn`, `roc_analysis` |
+| `experiment` | Preset combinations | `cifar10_quick`, `cifar10_default`, `cifar10_extended` |
 
 ### The `builds()` Function
 

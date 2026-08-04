@@ -1,78 +1,51 @@
 # Quick Start Guide
 
-This guide will help you set up and run your first model with DerivaML.
+This guide gets the CIFAR-10 example set up and running: create a catalog, load
+CIFAR into it, train the CNN, and analyze the results.
 
-!!! note "Catalog Required"
-    This template requires access to a DerivaML catalog. The `deriva-ml-run` CLI connects
-    to a catalog to track code provenance, configuration, and outputs. If you don't have
-    access to an existing Deriva server, you can run one locally using
-    [deriva-docker](https://github.com/informatics-isi-edu/deriva-docker).
+!!! note "You need a catalog"
+    DerivaML tracks every run against a **catalog** — a versioned database that
+    stores your data and the record of how each result was produced. You need
+    one to run this example. If you don't have access to a Deriva server, run
+    one locally with [deriva-docker](https://github.com/informatics-isi-edu/deriva-docker);
+    your hostname is then `localhost`. New to these terms? See the
+    [CIFAR10 walkthrough](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/CIFAR10.md)
+    for a one-minute orientation.
 
-## Step 1: Create Your Repository
-
-1. Go to the [template repository](https://github.com/informatics-isi-edu/deriva-ml-model-template)
-2. Click "Use this template" → "Create a new repository"
-3. Clone your new repository locally
+## Step 1: Clone the example
 
 ```bash
-git clone https://github.com/your-org/your-model-repo.git
-cd your-model-repo
+git clone https://github.com/informatics-isi-edu/deriva-ml-cifar-example.git
+cd deriva-ml-cifar-example
 ```
 
-## Step 2: Initialize Your Environment
+## Step 2: Initialize your environment
 
 ```bash
-# Install uv if you haven't already
-# See: https://docs.astral.sh/uv/
+# Install uv if you haven't already — see https://docs.astral.sh/uv/
 
-# Create environment and install dependencies
+# Create the environment and install dependencies
 uv sync
 
-# For notebook support
+# PyTorch (required by the CIFAR-10 model)
+uv sync --group=torch
+
+# Notebook support (for the ROC analysis notebook)
 uv sync --group=jupyter
 uv run nbstripout --install
 uv run deriva-ml-install-kernel
-
-# For PyTorch support
-uv sync --group=pytorch
 ```
 
-## Step 3: Set Up Claude Code (Optional)
+## Step 3: Set up Claude Code (optional)
 
-If using [Claude Code](https://claude.ai/code), install the DerivaML MCP server and skills plugin for catalog tools and guided workflows.
-
-**Install the MCP server** (provides catalog tools, dataset management, execution tracking):
-
-```bash
-# Using Docker (recommended)
-docker pull ghcr.io/informatics-isi-edu/deriva-mcp:latest
-```
-
-Add to `~/.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "deriva": {
-      "type": "stdio",
-      "command": "/bin/sh",
-      "args": [
-        "-c",
-        "docker run -i --rm --add-host localhost:host-gateway -e HOME=$HOME -v $HOME/.deriva:$HOME/.deriva:ro -v $HOME/.bdbag:$HOME/.bdbag -v $HOME/.deriva-ml:$HOME/.deriva-ml ghcr.io/informatics-isi-edu/deriva-mcp:latest"
-      ]
-    }
-  }
-}
-```
-
-**Install the skills plugin** (provides workflow guidance and best practices):
-
-```
-/plugin marketplace add informatics-isi-edu/deriva-mcp
-/plugin install deriva
-```
-
-See the [deriva-mcp README](https://github.com/informatics-isi-edu/deriva-mcp) for full setup options.
+If you use [Claude Code](https://claude.ai/code), you can connect the DerivaML
+MCP server (Model Context Protocol — lets the assistant call catalog tools
+directly) and install the two skills plugins. The full setup — connecting
+`deriva-mcp-core` + `deriva-ml-mcp`, trusting the dev CA, and installing the
+`deriva` / `deriva-ml` skill plugins — is in the
+[README](https://github.com/informatics-isi-edu/deriva-ml-cifar-example#readme)
+§"Set Up Claude Code". This step is optional; the example runs fine from the
+CLI without it.
 
 ## Step 4: Authenticate with Deriva
 
@@ -80,72 +53,74 @@ See the [deriva-mcp README](https://github.com/informatics-isi-edu/deriva-mcp) f
 uv run deriva-globus-auth-utils login --host <hostname>
 ```
 
-This opens a browser window for Globus authentication. Credentials are cached locally.
+This opens a browser for Globus authentication; credentials are cached locally.
+Replace `<hostname>` with `localhost` (deriva-docker) or your server.
 
-## Step 5: Verify the Skeleton Resolves
+## Step 5: Load CIFAR-10 into a catalog
 
-Out of the box the template is a runnable skeleton: a no-op placeholder model on
-an empty default dataset. Point `src/configs/deriva.py` at your catalog (or pass
-`--host`/`--catalog` on the CLI), then confirm the config tree resolves:
+This creates a fresh catalog named `cifar10` and populates it with images,
+ground-truth labels, and the versioned train/test datasets:
 
 ```bash
-# Show available configs, experiment presets, and multiruns
+uv run load-cifar10 --hostname <hostname> --create-catalog cifar10 \
+    --num-images 10000 --show-urls
+```
+
+It takes a few minutes. `--show-urls` prints a browsable catalog URL for each
+dataset it creates. The loader also prints the dataset **RIDs** (the permanent
+IDs Deriva assigns each record) — you'll need them in the next step. For how the
+load works, see the
+[CIFAR10 walkthrough](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/CIFAR10.md).
+
+To load into an existing catalog instead of creating one, use
+`--catalog-id <id>` in place of `--create-catalog cifar10`.
+
+## Step 6: Point the configs at your catalog
+
+The dataset configs in `src/configs/datasets.py` ship with RIDs from a demo
+catalog — replace them with the RIDs `load-cifar10` just printed, and set
+`src/configs/deriva.py` to your hostname and catalog id. See
+[README §7](https://github.com/informatics-isi-edu/deriva-ml-cifar-example#readme)
+for the exact procedure — this is the most common first-run snag. Commit the
+config change before running (DerivaML records the git commit for provenance).
+
+## Step 7: Train the model
+
+```bash
+# Validate config + connection without writing to the catalog
+uv run deriva-ml-run +experiment=cifar10_quick dry_run=true
+
+# Train (fast 3-epoch preset — good for a first run)
+uv run deriva-ml-run +experiment=cifar10_quick
+
+# Try a different preset
+uv run deriva-ml-run +experiment=cifar10_default
+
+# Run a learning-rate sweep (a named multirun)
+uv run deriva-ml-run +multirun=lr_sweep
+
+# Discover available configs, presets, and multiruns
 uv run deriva-ml-run --list-configs
 
-# Show the fully resolved config the default run would use (no execution)
-uv run deriva-ml-run +experiment=default --cfg job
+# Override host/catalog at the CLI (note: deriva-ml-run uses --host/--catalog,
+# while load-cifar10 uses --hostname/--catalog-id)
+uv run deriva-ml-run +experiment=cifar10_quick --host <hostname> --catalog <id>
 ```
 
-## Step 6: Customize and Run
-
-Fill in the config scaffolds in `src/configs/` to turn the skeleton into your
-project — see [Customizing this Template](../customization.md) for the ordered
-walkthrough (point at your catalog, declare datasets, add your model, define
-experiments). Then run:
+## Step 8: Analyze results
 
 ```bash
-# Run with default configuration
-uv run deriva-ml-run
-
-# Run with an experiment preset (one you defined)
-uv run deriva-ml-run +experiment=<your_experiment>
-
-# Dry run (downloads inputs, skips catalog writes)
-uv run deriva-ml-run dry_run=true
-
-# Override host and catalog from the command line
-uv run deriva-ml-run --host <hostname> --catalog <catalog_id>
-
-# Override a specific model config
-uv run deriva-ml-run model_config=<your_model_config>
-
-# Run a named multirun (sweep)
-uv run deriva-ml-run +multirun=<your_sweep>
+# Run the ROC analysis notebook and upload results to the catalog
+uv run deriva-ml-run-notebook notebooks/roc_analysis.ipynb
 ```
 
-## Step 7: Run a Notebook
+The notebook compares model predictions across experiments and generates ROC
+curves. See the ROC section of the
+[CIFAR10 walkthrough](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/CIFAR10.md#roc-analysis-notebook)
+for details.
 
-The template ships a generic `analysis` notebook config (`src/configs/analysis.py`).
-Add your own notebooks under `notebooks/` and a matching `notebook_config(...)`:
+## Next steps
 
-```bash
-# Run notebook and upload results to catalog
-uv run deriva-ml-run-notebook notebooks/<your_notebook>.ipynb
-
-# Discover available notebook configs
-uv run deriva-ml-run-notebook notebooks/<your_notebook>.ipynb --list-configs
-
-# Override config values using Hydra overrides
-uv run deriva-ml-run-notebook notebooks/<your_notebook>.ipynb assets=my_assets
-
-# Override host and catalog from the command line
-uv run deriva-ml-run-notebook notebooks/<your_notebook>.ipynb \
-  --host <hostname> --catalog <catalog_id>
-```
-
-## Next Steps
-
-- [Customize the template](../customization.md)
-- [Create your own model](creating-models.md)
-- [Create a new notebook](creating-notebooks.md)
+- [How the CNN plugs into DerivaML](creating-models.md)
+- [How the ROC notebook works](creating-notebooks.md)
 - [Understand the configuration system](../configuration/overview.md)

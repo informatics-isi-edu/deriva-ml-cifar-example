@@ -1,6 +1,23 @@
 # Versioning
 
-DerivaML uses semantic versioning to track model releases. This enables reproducibility and clear communication about changes.
+!!! note "Two kinds of version"
+    Reproducibility in DerivaML depends on **two independent versions**, and it's
+    easy to conflate them:
+
+    1. **Your code** — the model repository, versioned with git tags via
+       `bump-version` (this page).
+    2. **Your datasets** — each dataset in the catalog carries its own version,
+       which you pin in `src/configs/datasets.py`
+       (`DatasetSpecConfig(rid=..., version="0.2.0")`). `bump-version` does
+       **not** touch these; dataset versions are managed in the catalog. See the
+       [Configuration Groups](../configuration/groups.md) guide.
+
+    An **execution** records *both* — the git commit of the code and the pinned
+    version of every input dataset — so a result ties back to exact code *and*
+    exact data. This page is about (1).
+
+This page covers semantic versioning of the **model repository** — git tags that
+track code releases for reproducibility and clear communication about changes.
 
 ## Semantic Versioning
 
@@ -123,13 +140,16 @@ uv run deriva-ml-run
 
 ## GitHub Integration
 
-The template includes a GitHub Action (`.github/workflows/ci.yml`) that:
+This repo includes a GitHub Action (`.github/workflows/release.yml`) that:
 
 1. Runs on version tag push (`v*`)
 2. Creates a GitHub Release
 3. Auto-generates release notes from PR titles
 
-To see releases: `https://github.com/your-org/your-repo/releases`
+(A second workflow, `.github/workflows/publish-docs.yml`, publishes this
+documentation site.)
+
+To see releases: `https://github.com/informatics-isi-edu/deriva-ml-cifar-example/releases`
 
 ## Comparing Versions
 

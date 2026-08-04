@@ -1,6 +1,15 @@
 # Creating a New Notebook
 
-This guide walks you through adding a new analysis notebook to your DerivaML project.
+This guide walks you through adding a new analysis notebook to a DerivaML
+project. This repo's ROC notebook is a complete worked instance of everything
+below — see [The worked example in this repo](#the-worked-example-in-this-repo).
+
+!!! tip "New to DerivaML?"
+    Start with the [CIFAR10 walkthrough](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/CIFAR10.md),
+    whose "DerivaML in one minute" section defines the terms used here
+    (execution, workflow, dataset, asset). In short: a **workflow** is the
+    reusable definition of *what kind of run* this is; an **execution** is one
+    concrete run of it, recorded in the catalog with its inputs and outputs.
 
 ## Overview
 
@@ -227,14 +236,18 @@ else:
     results.to_csv(data_path)
 ```
 
-## Complete Example
+## The worked example in this repo
 
-This template ships a generic notebook config scaffold (`src/configs/analysis.py`)
-but no executed notebook. For a complete, runnable analysis notebook — one that
-uses custom configuration parameters, processes probability files from model
-outputs, generates ROC curves, and uploads analysis results to the catalog — see
-the separate worked-example repo
-[`deriva-ml-cifar-example`](https://github.com/informatics-isi-edu/deriva-ml-cifar-example).
+This repo ships a complete, runnable analysis notebook —
+[`notebooks/roc_analysis.ipynb`](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/notebooks/roc_analysis.ipynb) —
+configured by
+[`src/configs/roc_analysis.py`](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/src/configs/roc_analysis.py).
+It uses custom configuration parameters, reads the prediction-probability CSVs
+that training runs saved as catalog assets, generates ROC curves, and uploads
+the analysis results back to the catalog. Read it as the concrete counterpart to
+the steps above; the ROC section of the
+[CIFAR10 walkthrough](https://github.com/informatics-isi-edu/deriva-ml-cifar-example/blob/main/CIFAR10.md#roc-analysis-notebook)
+gives the high-level tour.
 
 ## Checklist
 

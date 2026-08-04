@@ -88,10 +88,16 @@ datasets_store(training, name="default_dataset")  # REQUIRED
 
 **DatasetSpecConfig Options:**
 
+> A **RID** (Resource IDentifier) is the permanent unique ID Deriva assigns
+> every record — every dataset, asset, and execution has one. `load-cifar10`
+> prints the dataset RIDs it creates; you paste them here. (RIDs shown in
+> examples on this page like `ABC1` / `XYZ1` are placeholders — yours come from
+> your catalog.)
+
 | Field | Type | Description |
 |-------|------|-------------|
 | `rid` | str | Dataset RID (required) |
-| `version` | str | Version string (e.g., "1.0.0") |
+| `version` | str | Released version string, e.g. `"1.0.0"` (pin a released version, never a dev label, so runs are reproducible) |
 | `materialize` | bool | Download asset files (default: True) |
 | `description` | str | Human-readable description |
 
