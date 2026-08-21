@@ -289,5 +289,5 @@ or **RIDs**) and is configured via
 
 ---
 
-See the [full CIFAR-10 documentation](https://informatics-isi-edu.github.io/deriva-ml-model-template/reference/cifar10-example/)
+See the [full CIFAR-10 documentation](docs/reference/cifar10-example.md)
 for additional detail.
