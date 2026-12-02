@@ -250,7 +250,7 @@ def test_dataset_descriptions_cover_all_toronto_keys():
     )
     # ``small_split`` is intentionally absent — the parent Small_Split
     # dataset was dropped in the v1.42 ``subsample()`` migration. See
-    # ``deriva-ml/docs/superpowers/specs/2026-06-01-split-partition-tag-and-subsample-design.md``.
+    # ``deriva-ml/docs/adr/0017-splits-and-subsamples.md``.
     expected_keys = {
         "complete",
         "split",
