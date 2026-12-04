@@ -19,6 +19,7 @@ nav:
   - Getting Started:
       - Quick Start: getting-started/quick-start.md
       - Environment Setup: getting-started/environment-setup.md
+      - Local Catalog (deriva-docker): getting-started/deriva-docker-setup.md
       - Creating a New Model: getting-started/creating-models.md
       - Creating a New Notebook: getting-started/creating-notebooks.md
   - Configuration Guide:

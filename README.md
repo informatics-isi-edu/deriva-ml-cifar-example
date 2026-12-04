@@ -21,16 +21,16 @@ this is the example you read, not the one you fork.
 
 ## Documentation
 
-**[View Full Documentation](https://informatics-isi-edu.github.io/deriva-ml-cifar-example/)**
+**[View Full Documentation](docs/index.md)**
 
 Quick links:
 - [CIFAR10 walkthrough](CIFAR10.md) - the guided intro; start here if you're new to DerivaML
-- [Quick Start Guide](https://informatics-isi-edu.github.io/deriva-ml-cifar-example/getting-started/quick-start/) - set up and run the example
-- [Environment Setup](https://informatics-isi-edu.github.io/deriva-ml-cifar-example/getting-started/environment-setup/) - detailed setup instructions
-- [Creating a New Model](https://informatics-isi-edu.github.io/deriva-ml-cifar-example/getting-started/creating-models/) - how the CNN plugs into DerivaML
-- [Creating a New Notebook](https://informatics-isi-edu.github.io/deriva-ml-cifar-example/getting-started/creating-notebooks/) - how the ROC notebook works
-- [Configuration Guide](https://informatics-isi-edu.github.io/deriva-ml-cifar-example/configuration/overview/) - the hydra-zen config model
-- [Coding Guidelines](https://informatics-isi-edu.github.io/deriva-ml-cifar-example/reference/coding-guidelines/) - best practices and standards
+- [Quick Start Guide](docs/getting-started/quick-start.md) - set up and run the example
+- [Environment Setup](docs/getting-started/environment-setup.md) - detailed setup instructions
+- [Creating a New Model](docs/getting-started/creating-models.md) - how the CNN plugs into DerivaML
+- [Creating a New Notebook](docs/getting-started/creating-notebooks.md) - how the ROC notebook works
+- [Configuration Guide](docs/configuration/overview.md) - the hydra-zen config model
+- [Coding Guidelines](docs/reference/coding-guidelines.md) - best practices and standards
 
 ## What's Included
 
@@ -43,7 +43,12 @@ Quick links:
 
 ## Quick Start
 
-> **Note:** Running models requires access to a DerivaML catalog. If you don't have access to an existing Deriva server, you can run one locally using [deriva-docker](https://github.com/informatics-isi-edu/deriva-docker).
+> **Note:** Running models requires access to a DerivaML catalog. If you don't
+> have access to an existing Deriva server, you can run one locally with
+> [deriva-docker](https://github.com/informatics-isi-edu/deriva-docker) — see
+> **[Local Catalog with deriva-docker](docs/getting-started/deriva-docker-setup.md)**
+> for a step-by-step walkthrough, including the patches the stack currently
+> needs in order to build.
 
 ### 1. Clone This Example
 
@@ -133,9 +138,24 @@ For checking versions of the underlying components (deriva-py, deriva-mcp-core, 
 
 ### 4. Authenticate
 
+Which client you use depends on how the server authenticates.
+
+**Globus-backed servers** (most hosted Deriva deployments):
+
 ```bash
 uv run deriva-globus-auth-utils login --host <hostname>
 ```
+
+**Keycloak/Credenza servers**, including a local
+[deriva-docker](docs/getting-started/deriva-docker-setup.md) stack:
+
+```bash
+uv run deriva-credenza-auth-utils --host <hostname> login --refresh
+```
+
+Both open a browser flow and cache credentials under `~/.deriva`. Verify with
+`uv run deriva-credenza-auth-utils --host <hostname> --pretty get-session`
+(global options must precede the subcommand).
 
 ### 5. Load CIFAR-10 into a catalog
 
@@ -144,7 +164,10 @@ The example model needs CIFAR-10 data and dataset definitions in your catalog.
 **Prerequisites:** none beyond `uv` and a Deriva localhost instance.
 The CIFAR-10 archive (~170 MB) is downloaded automatically from the
 Toronto open mirror on first run and cached at
-`~/.cache/deriva-ml-model-template/`.
+`~/.cache/deriva-ml-model-template/`. That download can be slow and prints no
+progress, so the loader may appear to hang for many minutes after the catalog
+banner; confirm it is still working with
+`du -sh ~/.cache/deriva-ml-model-template/`.
 
 ```bash
 # Create a fresh catalog and load 10K images (good for first-time setup)
@@ -192,10 +215,26 @@ you need them for the next step.
 
 `src/configs/datasets.py` ships with **empty placeholders** — no RIDs, because
 RIDs are catalog-specific and would be stale on any clone. After running
-`load-cifar10`, fill each empty list with a `DatasetSpecConfig(rid=..., version=...)`
-using the RID and released version the loader reported (also visible via
-`ml.find_datasets()` after loading). For example, `datasets_store([],
-name="cifar10_complete")` becomes:
+`load-cifar10`, fill each empty list with a `DatasetSpecConfig(rid=..., version=...)`.
+
+The loader prints the **RID** of every dataset it creates, but not the version.
+Read the versions back from the catalog:
+
+```bash
+uv run python -c "
+from deriva_ml import DerivaML
+ml = DerivaML('<hostname>', <catalog-id>)
+for d in ml.find_datasets():
+    print(d.dataset_rid, d.current_version, sorted(d.dataset_types))"
+```
+
+Note that `load-cifar10` does not release the datasets it creates, so these are
+development versions (`0.1.0.post1.devN`) and every dataset reports
+`is_dirty() == True`. `DatasetSpecConfig.version` is required, so pin those
+values as-is; if you want stable semantic versions, release the datasets first
+and pin the result.
+
+For example, `datasets_store([], name="cifar10_complete")` becomes:
 
 ```python
 datasets_store(
@@ -311,7 +350,7 @@ uv run bump-version major   # Breaking changes
 
 ## CIFAR-10 Example
 
-See [CIFAR10.md](CIFAR10.md) for the guided walkthrough (concepts, the load process, and dataset/model details), or the [CIFAR-10 reference page](https://informatics-isi-edu.github.io/deriva-ml-cifar-example/reference/cifar10-example/) for the loader-flag and model-variant reference.
+See [CIFAR10.md](CIFAR10.md) for the guided walkthrough (concepts, the load process, and dataset/model details), or the [CIFAR-10 reference page](docs/reference/cifar10-example.md) for the loader-flag and model-variant reference.
 
 ## Using Claude Code with DerivaML
 
@@ -321,7 +360,7 @@ To see what's available, ask Claude *"help with deriva"* or run `/deriva:help` /
 
 ## Further Reading
 
-- [Full Documentation](https://informatics-isi-edu.github.io/deriva-ml-cifar-example/)
+- [Full Documentation](docs/index.md)
 - [DerivaML Library](https://informatics-isi-edu.github.io/deriva-ml/) - Core library documentation
 - [DerivaML User Guide](https://deriva-ml.readthedocs.io/) - Tutorials, concepts, and API reference
 - [Hydra-zen](https://mit-ll-responsible-ai.github.io/hydra-zen/) - Configuration framework
